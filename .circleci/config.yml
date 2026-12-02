@@ -1,7 +1,9 @@
 version: 2.1
 
-# Publicação só em tag vX.Y.Z. Commits em branch rodam os testes e não publicam.
-# O contexto "mp-sdk-core-publish" deve ter PUBLISH_URL, PUBLISH_USER e PUBLISH_PASSWORD (a definir com a plataforma).
+# Publicação só em tag vX.Y.Z. Commits em branch rodam os testes e validam a publicação local, sem publicar.
+# Variáveis de ambiente do projeto no CircleCI:
+# - publish-maven: PUBLISH_URL, PUBLISH_USER e PUBLISH_PASSWORD.
+# - publish-xcframework: RELEASE_REPOSITORY (owner/repo onde a release é criada) e GH_TOKEN (permissão de escrita em releases).
 
 executors:
   jvm-android:
@@ -14,6 +16,18 @@ executors:
     macos:
       xcode: "16.2.0"
     working_directory: ~/repo
+
+commands:
+  version-from-tag:
+    steps:
+      - run:
+          name: Versão a partir da tag
+          command: |
+            if [[ ! "${CIRCLE_TAG:-}" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+              echo "Tag inválida: use o formato vX.Y.Z"
+              exit 1
+            fi
+            echo "export VERSION=${CIRCLE_TAG#v}" >> "$BASH_ENV"
 
 jobs:
   test-jvm-android:
@@ -32,26 +46,40 @@ jobs:
           name: Testes iOS Simulator
           command: ./gradlew :core:iosSimulatorArm64Test
 
-  publish:
-    executor: macos-xcode
+  # Mesmo executor e mesmas tarefas do publish-maven, mas no Maven local: pega erro de publicação antes da tag.
+  verify-maven-publication:
+    executor: jvm-android
     steps:
       - checkout
       - run:
-          name: Versão a partir da tag
-          command: |
-            if [[ ! "$CIRCLE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "Tag inválida: use o formato vX.Y.Z"
-              exit 1
-            fi
-            echo "export VERSION=${CIRCLE_TAG#v}" >> "$BASH_ENV"
+          name: Publicação no Maven local
+          command: ./gradlew :core-common:publishToMavenLocal :network:publishToMavenLocal :core:publishToMavenLocal -Pversion=0.0.0-ci
+
+  # Linux com IP ranges do CircleCI, mesma configuração da publicação do SDK Android. Os targets iOS não compilam
+  # fora do macOS e ficam fora da publicação Maven; o iOS consome o XCFramework publicado pelo publish-xcframework.
+  publish-maven:
+    executor: jvm-android
+    circleci_ip_ranges: true
+    steps:
+      - checkout
+      - version-from-tag
+      - run:
+          name: Publicar no canal Maven
+          command: .circleci/scripts/publish-maven.sh
+
+  publish-xcframework:
+    executor: macos-xcode
+    steps:
+      - checkout
+      - version-from-tag
       - run:
           name: XCFramework zip e SHA-256
           command: ./gradlew :core:zipXCFramework :core:xcframeworkChecksum -Pversion="$VERSION"
       - store_artifacts:
           path: core/build/distributions
       - run:
-          name: Publicar no canal Maven
-          command: .circleci/scripts/publish-maven.sh
+          name: Publicar o XCFramework na release
+          command: .circleci/scripts/publish-xcframework.sh
 
 workflows:
   build-and-release:
@@ -64,11 +92,24 @@ workflows:
           filters:
             tags:
               only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
-      - publish:
-          context: mp-sdk-core-publish
+      - verify-maven-publication:
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+      - publish-maven:
           requires:
             - test-jvm-android
             - test-ios
+            - verify-maven-publication
+          filters:
+            tags:
+              only: /^v[0-9]+\.[0-9]+\.[0-9]+$/
+            branches:
+              ignore: /.*/
+      # Depois do Maven: se o Maven falhar, a versão não sai pela metade só no iOS.
+      - publish-xcframework:
+          requires:
+            - publish-maven
           filters:
             tags:
               only: /^v[0-9]+\.[0-9]+\.[0-9]+$/

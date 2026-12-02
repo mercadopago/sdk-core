@@ -45,4 +45,6 @@ Grupo `com.mercadopago.sdk` (a confirmar no G0). Artefatos gerados: `core-androi
 
 URL e credenciais chegam por propriedades do Gradle, no CI. Nunca entram no código. Sem `publishUrl`, a tarefa `publish` não tem repositório de destino.
 
+No CI, uma tag `vX.Y.Z` publica os artefatos Maven e depois cria a release da tag com o zip do XCFramework e o SHA-256, para o `binaryTarget` do Package.swift. As variáveis necessárias estão listadas no topo de `.circleci/config.yml`.
+
 Canal público, visibilidade e grupo final dependem das decisões da S03 (AppSec e plataforma).
