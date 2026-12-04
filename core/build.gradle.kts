@@ -44,12 +44,13 @@ kotlin {
     }
     jvm()
 
-    // O XCFramework exporta o :core-common (MPResult, MPResultError) para os headers do Swift.
+    // O XCFramework exporta o :core-common (MPResult, MPResultError) e o :featureflags para os headers do Swift.
     val xcframework = XCFramework("MercadoPagoCore")
     iosArm64 {
         binaries.framework {
             baseName = "MercadoPagoCore"
             export(project(":core-common"))
+            export(project(":featureflags"))
             xcframework.add(this)
         }
     }
@@ -57,6 +58,7 @@ kotlin {
         binaries.framework {
             baseName = "MercadoPagoCore"
             export(project(":core-common"))
+            export(project(":featureflags"))
             xcframework.add(this)
         }
     }
@@ -73,6 +75,10 @@ kotlin {
             implementation(project(":network"))
             // JsonObject do device no corpo de card_tokens.
             implementation(libs.kotlinx.serialization.json)
+        }
+        // Só no iOS: o :featureflags entra no MercadoPagoCore, e o artefato Android do :core não depende dele.
+        iosMain.dependencies {
+            api(project(":featureflags"))
         }
         commonTest.dependencies {
             implementation(libs.kotlin.test)

@@ -36,7 +36,7 @@ jobs:
       - checkout
       - run:
           name: Testes JVM e Android unit
-          command: ./gradlew :core-common:jvmTest :network:jvmTest :core:jvmTest :core:testDebugUnitTest
+          command: ./gradlew :core-common:jvmTest :network:jvmTest :featureflags:jvmTest :featureflags:testDebugUnitTest :core:jvmTest :core:testDebugUnitTest
 
   test-ios:
     executor: macos-xcode
@@ -44,7 +44,7 @@ jobs:
       - checkout
       - run:
           name: Testes iOS Simulator
-          command: ./gradlew :core:iosSimulatorArm64Test
+          command: ./gradlew :featureflags:iosSimulatorArm64Test :core:iosSimulatorArm64Test
 
   # Mesmo executor e mesmas tarefas do publish-maven, mas no Maven local: pega erro de publicação antes da tag.
   verify-maven-publication:
@@ -53,7 +53,7 @@ jobs:
       - checkout
       - run:
           name: Publicação no Maven local
-          command: ./gradlew :core-common:publishToMavenLocal :network:publishToMavenLocal :core:publishToMavenLocal -Pversion=0.0.0-ci
+          command: ./gradlew :core-common:publishToMavenLocal :network:publishToMavenLocal :featureflags:publishToMavenLocal :core:publishToMavenLocal -Pversion=0.0.0-ci
 
   # Linux com IP ranges do CircleCI, mesma configuração da publicação do SDK Android. Os targets iOS não compilam
   # fora do macOS e ficam fora da publicação Maven; o iOS consome o XCFramework publicado pelo publish-xcframework.

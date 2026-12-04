@@ -16,4 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "fury_openplatform-sdk-core"
 
-include(":core-common", ":network", ":core", ":sample")
+include(":core-common", ":network", ":featureflags", ":core", ":sample")
