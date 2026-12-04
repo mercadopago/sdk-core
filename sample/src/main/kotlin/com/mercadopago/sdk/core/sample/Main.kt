@@ -1,5 +1,8 @@
+@file:OptIn(InternalMercadoPagoApi::class)
+
 package com.mercadopago.sdk.core.sample
 
+import com.mercadopago.sdk.common.InternalMercadoPagoApi
 import com.mercadopago.sdk.common.model.MPResult
 import com.mercadopago.sdk.common.model.MPResultError
 import com.mercadopago.sdk.core.MercadoPagoCore
@@ -8,6 +11,8 @@ import com.mercadopago.sdk.core.coremethods.domain.model.CardHolder
 import com.mercadopago.sdk.core.coremethods.domain.model.CardHolderIdentification
 import com.mercadopago.sdk.core.coremethods.domain.model.CardToken
 import com.mercadopago.sdk.core.coremethods.domain.model.SavedCardData
+import com.mercadopago.sdk.featureflags.FeatureFlag
+import com.mercadopago.sdk.featureflags.FeatureFlags
 import kotlinx.coroutines.runBlocking
 
 private const val TEST_CARD_NUMBER = "5031433215406351"
@@ -16,6 +21,7 @@ private const val TEST_CARD_SECURITY_CODE = "123"
 private const val TEST_CARD_HOLDER_NAME = "APRO"
 private const val TEST_IDENTIFICATION_TYPE = "CPF"
 private const val TEST_IDENTIFICATION_NUMBER = "12345678909"
+private const val DEFAULT_FEATURE_FLAG = "sdk_core_migration"
 
 fun main() = runBlocking {
     val publicKey = System.getenv("MP_PUBLIC_KEY")?.takeIf { it.isNotBlank() }
@@ -94,6 +100,24 @@ fun main() = runBlocking {
         }
     } finally {
         core.close()
+    }
+    printFeatureFlags(publicKey = publicKey)
+}
+
+private suspend fun printFeatureFlags(publicKey: String) {
+    val featureFlagNames = System.getenv("MP_FEATURE_FLAG")?.split(",")?.map { it.trim() }?.filter { it.isNotEmpty() }
+        ?.takeIf { it.isNotEmpty() }
+        ?: listOf(DEFAULT_FEATURE_FLAG)
+    val featureFlagList = featureFlagNames.map { FeatureFlag(name = it, defaultValue = false) }
+    val featureFlags = FeatureFlags.Builder(publicKey = publicKey).build()
+    try {
+        println("== feature_flags/evaluate (${featureFlagNames.joinToString()}) ==")
+        featureFlags.isActive(featureFlagList).forEach { (name, value) -> println("$name | $value") }
+        val firstFeatureFlag = featureFlagList.first()
+        println("== feature_flags (${firstFeatureFlag.name}, valor da sessão) ==")
+        println("Valor: ${featureFlags.isActive(firstFeatureFlag)}")
+    } finally {
+        featureFlags.close()
     }
 }
 

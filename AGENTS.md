@@ -14,6 +14,7 @@ Core em Kotlin Multiplatform compartilhado pelos SDKs do Mercado Pago. Targets: 
 |---|---|---|
 | `:core-common` | Tipos públicos compartilhados e devolvidos ao integrador (`MPResult`, `MPResultError`) e a anotação `@InternalMercadoPagoApi` | `api`, e exportado no XCFramework |
 | `:network` | Estrutura genérica de consumo de API (`ApiClient`, `ApiRequest`, `createApiClient`). Não conhece nenhum endpoint | `implementation`, e **nunca** exportado no XCFramework |
+| `:featureflags` | Consulta de feature flags das SDKs. Não depende do `:core` | Artefato próprio no Android; no iOS, o `:core` o exporta no XCFramework (`api` e `export` só no `iosMain`) |
 | `:core` | Fachada `MercadoPagoCore` e os serviços por domínio, com os seus endpoints | Gera o XCFramework `MercadoPagoCore` |
 
 - **Endpoints ficam no módulo da feature**, declarados como `ApiRequest`, e nunca no `:network`.
@@ -81,6 +82,7 @@ Quando uma dessas referências conflitar com as regras de segurança acima, a se
 
 ```bash
 ./gradlew :core:jvmTest :core:testDebugUnitTest :core:iosSimulatorArm64Test
+./gradlew :featureflags:jvmTest :featureflags:testDebugUnitTest :featureflags:iosSimulatorArm64Test
 ```
 
 O target iOS precisa do Xcode completo instalado.

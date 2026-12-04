@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# Publica core-common, network e core no canal Maven. Roda só em tag (ver config.yml).
+# Publica core-common, network, featureflags e core no canal Maven. Roda só em tag (ver config.yml).
 # Em tag, versão já publicada é erro, não pulo: o canal não aceita sobrescrita.
 # Publicação parcial (alguns módulos já existem) também é erro: não sobrescrevemos, a limpeza é manual.
 
@@ -10,7 +10,7 @@ set -euo pipefail
 : "${PUBLISH_USER:?PUBLISH_USER não definida (secret do contexto)}"
 : "${PUBLISH_PASSWORD:?PUBLISH_PASSWORD não definida (secret do contexto)}"
 
-MODULES=(core-common network core)
+MODULES=(core-common network featureflags core)
 published=""
 published_count=0
 missing=""
@@ -51,7 +51,7 @@ fi
 # Credenciais vão por variáveis de ambiente (ORG_GRADLE_PROJECT_*), não por argumentos, para não aparecerem na lista de processos.
 ORG_GRADLE_PROJECT_publishUser="$PUBLISH_USER" \
 ORG_GRADLE_PROJECT_publishPassword="$PUBLISH_PASSWORD" \
-./gradlew :core-common:publish :network:publish :core:publish \
+./gradlew :core-common:publish :network:publish :featureflags:publish :core:publish \
   -Pversion="$VERSION" \
   -PpublishUrl="$PUBLISH_URL"
 
